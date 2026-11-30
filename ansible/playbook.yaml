@@ -58,6 +58,8 @@
       ansible.builtin.git:
         repo: https://github.com/free5gc/gtp5g.git
         dest: /home/packer/gtp5g
+        # UPF v4.0.0 only accepts gtp5g 0.9.5 <= v < 0.10.0; unpinned HEAD (0.10.x) makes the UPF crash.
+        version: v0.9.16
     - name: Run make clean && make
       ansible.builtin.shell: make clean && make
       args:
