@@ -35,7 +35,7 @@ The profile `prebuilt` of the pipeline repository (`terraform-libvirt-selton-vim
 
 - gtp5g is pinned to `v0.9.16`. The UPF image `v4.0.0` only loads with gtp5g `>=0.9.5` and `<0.10.0`.
 - microk8s comes from snap channel `1.26`. Addons: storage, community, dns, multus, ingress. The `helm3` addon is not enabled.
-- The build VM's hostname (`ubuntu-microk8s`), machine-id and SSH host keys stay in the image: the cleanup scripts of the template are commented out.
+- The build VM's hostname (`ubuntu-microk8s`), machine-id and SSH host keys stay in the image: the cleanup scripts of the template are commented out. MicroK8s registered its node under that hostname: on a VM whose cloud-init sets another hostname, pods are scheduled to `ubuntu-microk8s` and never start, so keep it.
 
 ## Security notes
 
