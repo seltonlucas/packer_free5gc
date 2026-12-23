@@ -13,6 +13,12 @@ docker run --rm --device /dev/kvm -v "$PWD":/work -w /work <image-with-packer-qe
 
 The first build writes the cloud-init ISO that the second attaches.
 
+### Preload container images
+
+To bake a core's container images into the image, add `-var preload_images_file=<file>` to the second build. The file holds one fully qualified reference per line (`docker.io/library/mysql:9.0.1`); empty lines and lines starting with `#` are skipped. The build pulls each image for `linux/amd64` into containerd's `k8s.io` namespace, the one the kubelet reads, and writes `<reference> <digest>` per image to `/etc/odim/preloaded-images.txt` in the image and to `output-<vm_name>/preloaded-images.txt`.
+
+A pod then starts without pulling when its `imagePullPolicy` is `IfNotPresent` and its image normalises to a listed reference (`busybox:1.29` is `docker.io/library/busybox:1.29`). A floating tag such as `latest` runs the digest recorded at build time. The OAI core keeps its list in `oai/oai-5g-basic/images.txt` of `openairinterface-osm`.
+
 ## Output and publish
 
 The build writes `output-ubuntu-20.04-x86_64/ubuntu-20.04-x86_64.qcow2`.

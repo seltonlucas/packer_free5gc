@@ -26,6 +26,17 @@ variable "vm_name" {
   default = "ubuntu-20.04-x86_64"
 }
 
+variable "preload_images_file" {
+  type        = string
+  default     = ""
+  description = "File listing container images to pull into MicroK8s during the build, one fully qualified reference per line. Empty: none."
+
+  validation {
+    condition     = var.preload_images_file == "" ? true : fileexists(var.preload_images_file)
+    error_message = "The preload_images_file must name an existing file."
+  }
+}
+
 source "file" "user_data" {
   content = <<EOF
 #cloud-config
@@ -122,6 +133,11 @@ build {
     ansible_env_vars = ["ANSIBLE_REMOTE_TMP=/tmp/.ansible/tmp"]
     roles_path       = "./ansible/roles"
     user             = var.ssh_username
+
+    extra_arguments = [
+      "--extra-vars", "preload_images_file=${var.preload_images_file == "" ? "" : abspath(var.preload_images_file)}",
+      "--extra-vars", "preload_record=${abspath("output-${var.vm_name}")}/preloaded-images.txt",
+    ]
 
     #extra_arguments = ["-vvvv"]
   }

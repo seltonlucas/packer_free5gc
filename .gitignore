@@ -14,3 +14,7 @@ crash.log
 
 # For built boxes
 *.box
+
+# Build folders: boot-* holds the build password (see README), output-* the image and its record
+boot-*/
+output-*/
