@@ -23,13 +23,13 @@ A pod then starts without pulling when its `imagePullPolicy` is `IfNotPresent` a
 
 The build writes `output-ubuntu-20.04-x86_64/ubuntu-20.04-x86_64.qcow2`.
 
-1. Move it to `<file>`, such as `odim-packer-focal-<tag>.qcow2`. The pipeline accepts letters, digits, `.`, `_` and `-`, starting with a letter or digit.
+1. Move it to `<file>`, such as `odim-packer-focal-<tag>.qcow2`, or `odim-packer-focal-<core>-<tag>.qcow2` for a build with preloaded images. The pipeline accepts letters, digits, `.`, `_` and `-`, starting with a letter or digit.
 2. In the directory of `<file>`, run `sha256sum <file> > <file>.sha256`.
-3. Copy both files to `<image-dir>`, the image server directory on the libvirt host.
+3. Upload `<file>` to the pipeline's image bucket under that new name, never over an existing object, and add the line of `<file>.sha256` to the pipeline repository's `images.sha256`.
 
 ## Use from the on-demand pipeline
 
-The profile `prebuilt` of the pipeline repository (`terraform-libvirt-selton-vim-on-demand`) boots the image file pinned in `scripts/odim_profiles.py`, without guest provisioning. Each run checks the download against the `.sha256` file. To use a build, publish it and change the pinned name.
+The profile `prebuilt` of the pipeline repository (`terraform-libvirt-selton-vim-on-demand`) boots the image file pinned in `scripts/odim_profiles.py`, without guest provisioning; a build with preloaded images gets a profile of its own there. Each run checks the download against the pipeline's `images.sha256`. To use a build, publish it and change the pinned name.
 
 ## Notes
 
