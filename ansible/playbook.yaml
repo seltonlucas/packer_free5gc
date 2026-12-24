@@ -58,6 +58,8 @@
       ansible.builtin.git:
         repo: https://github.com/free5gc/gtp5g.git
         dest: /home/packer/gtp5g
+        # UPF v4.0.0 only accepts gtp5g 0.9.5 <= v < 0.10.0; unpinned HEAD (0.10.x) makes the UPF crash.
+        version: v0.9.16
     - name: Run make clean && make
       ansible.builtin.shell: make clean && make
       args:
@@ -98,3 +100,49 @@
       become: true
       ansible.builtin.command:
         cmd: "microk8s.kubectl apply -f /var/snap/microk8s/current/args/cni-network/cni.yaml"
+    - name: Read the container images to preload
+      ansible.builtin.set_fact:
+        preload_images: "{{ lookup('ansible.builtin.file', preload_images_file).splitlines() | map('trim') | reject('match', '#') | reject('equalto', '') | list }}"
+      when: preload_images_file | default('') | length > 0
+    - name: Check that each image reference is fully qualified
+      ansible.builtin.assert:
+        that: "item is match('^[a-z0-9-]+([.][a-z0-9-]+)+(:[0-9]+)?(/[a-z0-9._-]+)+:[A-Za-z0-9._-]+(@sha256:[0-9a-f]{64})?$')"
+        fail_msg: "Not a fully qualified image reference: {{ item }}"
+        quiet: true
+      loop: "{{ preload_images | default([]) }}"
+    - name: Wait for MicroK8s
+      become: true
+      ansible.builtin.command:
+        cmd: microk8s status --wait-ready --timeout 600
+      changed_when: false
+      when: preload_images | default([]) | length > 0
+    - name: Pull the images into containerd, namespace k8s.io (the one the kubelet reads)
+      become: true
+      ansible.builtin.command:
+        argv: [microk8s, ctr, --namespace, k8s.io, images, pull, --platform, linux/amd64, "{{ item }}"]
+      register: preload_pull
+      until: preload_pull is succeeded
+      retries: 3
+      delay: 10
+      loop: "{{ preload_images | default([]) }}"
+    - name: Record each preloaded image with its digest
+      become: true
+      ansible.builtin.shell:
+        cmd: |
+          set -eu
+          listing=$(microk8s ctr --namespace k8s.io images ls)
+          mkdir -p /etc/odim
+          : > /etc/odim/preloaded-images.txt
+          for ref in {{ preload_images | map('quote') | join(' ') }}; do
+            digest=$(printf '%s\n' "$listing" | awk -v ref="$ref" '$1 == ref { print $3 }')
+            [ -n "$digest" ] || { echo "not in containerd: $ref" >&2; exit 1; }
+            printf '%s %s\n' "$ref" "$digest" >> /etc/odim/preloaded-images.txt
+          done
+        executable: /bin/bash
+      when: preload_images | default([]) | length > 0
+    - name: Copy the record next to the build output
+      ansible.builtin.fetch:
+        src: /etc/odim/preloaded-images.txt
+        dest: "{{ preload_record }}"
+        flat: true
+      when: preload_images | default([]) | length > 0
