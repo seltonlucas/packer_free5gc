@@ -106,7 +106,7 @@
       when: preload_images_file | default('') | length > 0
     - name: Check that each image reference is fully qualified
       ansible.builtin.assert:
-        that: "item is match('^[a-z0-9-]+([.][a-z0-9-]+)+(:[0-9]+)?(/[a-z0-9._-]+)+:[A-Za-z0-9._-]+(@sha256:[0-9a-f]{64})?$')"
+        that: "item is match('^[a-z0-9-]+([.][a-z0-9-]+)+(:[0-9]+)?(/[a-z0-9._-]+)+(:[A-Za-z0-9._-]+(@sha256:[0-9a-f]{64})?|@sha256:[0-9a-f]{64})$')"
         fail_msg: "Not a fully qualified image reference: {{ item }}"
         quiet: true
       loop: "{{ preload_images | default([]) }}"
