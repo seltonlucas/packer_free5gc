@@ -15,9 +15,9 @@ The first build writes the cloud-init ISO that the second attaches.
 
 ### Preload container images
 
-To bake a core's container images into the image, add `-var preload_images_file=<file>` to the second build. The file holds one fully qualified reference per line (`docker.io/library/mysql:9.0.1`); empty lines and lines starting with `#` are skipped. The build pulls each image for `linux/amd64` into containerd's `k8s.io` namespace, the one the kubelet reads, and writes `<reference> <digest>` per image to `/etc/odim/preloaded-images.txt` in the image and to `output-<vm_name>/preloaded-images.txt`.
+To bake a core's container images into the image, add `-var preload_images_file=<file>` to the second build. The file holds one fully qualified reference per line, with a tag, a digest or both (`docker.io/library/mysql:9.0.1`, `docker.io/<org>/<image>@sha256:<digest>`); empty lines and lines starting with `#` are skipped. The build pulls each image for `linux/amd64` into containerd's `k8s.io` namespace, the one the kubelet reads, and writes `<reference> <digest>` per image to `/etc/odim/preloaded-images.txt` in the image and to `output-<vm_name>/preloaded-images.txt`.
 
-A pod then starts without pulling when its `imagePullPolicy` is `IfNotPresent` and its image normalises to a listed reference (`busybox:1.29` is `docker.io/library/busybox:1.29`). A floating tag such as `latest` runs the digest recorded at build time. The OAI core keeps its list in `oai/oai-5g-basic/images.txt` of `openairinterface-osm`.
+A pod then starts without pulling when its `imagePullPolicy` is `IfNotPresent` and its image normalises to a listed reference (`busybox:1.29` is `docker.io/library/busybox:1.29`). Without a policy, Kubernetes uses `IfNotPresent` for a reference with a tag other than `latest` or with a digest alone, and `Always` for `latest`, which asks the registry at every start even when the image is preloaded. A floating tag such as `latest` runs the digest recorded at build time. The OAI core keeps its list in `oai/oai-5g-basic/images.txt` of `openairinterface-osm`.
 
 ## Output and publish
 
